@@ -1,0 +1,252 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SystemRole {
+  ADMIN
+  MANAGER
+  STAFF
+  CUSTOMER
+}
+
+enum ProductionRole {
+  DESIGNER
+  CUTTING
+  PRINTING
+  HEAT_PRESS
+  SEWING
+}
+
+enum OrderStatus {
+  PENDING_APPROVAL
+  AWAITING_FINAL_APPROVAL
+  APPROVED
+  MOCK_UP
+  TEST_PRINTING
+  MASS_PRINTING
+  HEAT_PRESSING
+  CUTTING
+  SEWING
+  PACKAGING
+  DELIVERY
+  FINISHED
+  CANCELLED
+}
+
+enum DeliveryType {
+  PICKUP
+  DELIVERY
+}
+
+model User {
+  userId       Int        @id @default(autoincrement())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         SystemRole
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+
+  staffRoles       UserStaffRole[]
+  customerProfile  CustomerProfile?
+  ordersCreated    Order[]            @relation("CreatedBy")
+  approvals        OrderApproval[]
+  statusHistory    OrderStatusHistory[]
+  messagesSent     Message[]          @relation("Sender")
+  messagesReceived Message[]          @relation("Receiver")
+
+  @@map("users")
+}
+
+model CustomerProfile {
+  customerId Int      @id @default(autoincrement())
+  userId     Int      @unique
+  phone      String?
+  address    String?
+  createdAt  DateTime @default(now())
+
+  user   User    @relation(fields: [userId], references: [userId])
+  orders Order[]
+
+  @@map("customer_profiles")
+}
+
+model StaffRole {
+  staffRoleId Int            @id @default(autoincrement())
+  roleName    ProductionRole @unique
+  users       UserStaffRole[]
+
+  @@map("staff_roles")
+}
+
+model UserStaffRole {
+  id          Int @id @default(autoincrement())
+  userId      Int
+  staffRoleId Int
+
+  user      User      @relation(fields: [userId], references: [userId])
+  staffRole StaffRole @relation(fields: [staffRoleId], references: [staffRoleId])
+
+  @@unique([userId, staffRoleId])
+  @@map("user_staff_roles")
+}
+
+model Product {
+  productId   Int      @id @default(autoincrement())
+  productName String
+  category    String
+  basePrice   Decimal  @db.Decimal(10, 2)
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  variants   ProductVariant[]
+  orderItems OrderItem[]
+
+  @@map("products")
+}
+
+model ProductVariant {
+  variantId       Int     @id @default(autoincrement())
+  productId       Int
+  size            String
+  color           String
+  stockQty        Int     @default(0)
+  priceAdjustment Decimal @db.Decimal(10, 2) @default(0)
+
+  product    Product     @relation(fields: [productId], references: [productId])
+  orderItems OrderItem[]
+
+  @@map("product_variants")
+}
+
+model Fabric {
+  fabricId   Int      @id @default(autoincrement())
+  fabricName String
+  gsm        Int
+  createdAt  DateTime @default(now())
+
+  orderItems OrderItem[]
+
+  @@map("fabrics")
+}
+
+model PrintPlacement {
+  placementId   Int      @id @default(autoincrement())
+  placementName String
+  createdAt     DateTime @default(now())
+
+  orderItems OrderItem[]
+
+  @@map("print_placements")
+}
+
+model Order {
+  orderId         Int          @id @default(autoincrement())
+  customerId      Int
+  createdById     Int
+  orderDate       DateTime     @default(now())
+  status          OrderStatus  @default(PENDING_APPROVAL)
+  approvalStage   Int          @default(0)
+  totalAmount     Decimal      @db.Decimal(10, 2)
+  deliveryType    DeliveryType @default(PICKUP)
+  deliveryAddress String?
+  paymentStatus   String       @default("UNPAID")
+  notes           String?
+  mockupImageUrl  String?
+  testPrintImageUrl String?
+  reviewStage     String?
+  reviewStatus    String?
+  reviewComment   String?
+  reviewedAt      DateTime?
+  packed          Boolean      @default(false)
+  packedAt        DateTime?
+  deliveredAt     DateTime?
+  massPrintQty    Int?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  customer      CustomerProfile      @relation(fields: [customerId], references: [customerId])
+  createdBy     User                 @relation("CreatedBy", fields: [createdById], references: [userId])
+  items         OrderItem[]
+  approvals     OrderApproval[]
+  statusHistory OrderStatusHistory[]
+  messages      Message[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  orderItemId    Int     @id @default(autoincrement())
+  orderId        Int
+  productId      Int
+  variantId      Int?
+  fabricId       Int?
+  placementId    Int?
+  quantity       Int
+  unitPrice      Decimal @db.Decimal(10, 2)
+  customText     String?
+  designImageUrl String?
+  subtotal       Decimal @db.Decimal(10, 2)
+
+  order     Order           @relation(fields: [orderId], references: [orderId])
+  product   Product         @relation(fields: [productId], references: [productId])
+  variant   ProductVariant? @relation(fields: [variantId], references: [variantId])
+  fabric    Fabric?         @relation(fields: [fabricId], references: [fabricId])
+  placement PrintPlacement? @relation(fields: [placementId], references: [placementId])
+
+  @@map("order_items")
+}
+
+model OrderApproval {
+  approvalId   Int        @id @default(autoincrement())
+  orderId      Int
+  approvedById Int
+  role         SystemRole
+  approvalType String
+  decision     String
+  remarks      String?
+  approvedAt   DateTime   @default(now())
+
+  order      Order @relation(fields: [orderId], references: [orderId])
+  approvedBy User  @relation(fields: [approvedById], references: [userId])
+
+  @@map("order_approvals")
+}
+
+model OrderStatusHistory {
+  historyId   Int             @id @default(autoincrement())
+  orderId     Int
+  status      OrderStatus
+  changedById Int
+  roleUsed    ProductionRole?
+  remarks     String?
+  changedAt   DateTime        @default(now())
+
+  order     Order @relation(fields: [orderId], references: [orderId])
+  changedBy User  @relation(fields: [changedById], references: [userId])
+
+  @@map("order_status_history")
+}
+
+model Message {
+  messageId     Int      @id @default(autoincrement())
+  orderId       Int?
+  senderId      Int
+  receiverId    Int
+  body          String
+  attachmentUrl String?
+  isRead        Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  order    Order? @relation(fields: [orderId], references: [orderId])
+  sender   User   @relation("Sender", fields: [senderId], references: [userId])
+  receiver User   @relation("Receiver", fields: [receiverId], references: [userId])
+
+  @@map("messages")
+}
