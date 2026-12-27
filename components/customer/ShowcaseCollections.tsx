@@ -190,7 +190,8 @@ export function ShowcaseCollections({
             onPointerUp={() => handlePointerUp(category.id)}
             onPointerCancel={() => handlePointerUp(category.id)}
           >
-            {category.items.map((item) => (
+            {category.items.map((item) =>
+              item.image ? (
               <button
                 type="button"
                 className="tl-card"
@@ -214,7 +215,8 @@ export function ShowcaseCollections({
                   <small>{item.print} · {item.fabric}</small>
                 </span>
               </button>
-            ))}
+              ) : null
+            )}
           </div>
         </section>
       ))}

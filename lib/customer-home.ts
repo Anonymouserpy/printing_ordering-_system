@@ -1,4 +1,5 @@
 import { sql } from "@/lib/db";
+import { cacheTag } from "next/cache";
 import { getShowcaseCategories } from "@/lib/showcase";
 import type { ShowcaseCategory } from "@/lib/showcase";
 
@@ -35,6 +36,8 @@ async function ensureTable() {
 }
 
 export async function getCustomerHomeContent(): Promise<CustomerHomeContent> {
+  "use cache";
+  cacheTag("customer-home");
   await ensureTable();
   const rows = (await sql`
     SELECT value

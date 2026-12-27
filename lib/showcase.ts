@@ -3,7 +3,7 @@
  * These entries are NOT orders: no customer, payment or production records exist for them.
  */
 
-export type ShowcaseCategoryId = "shorts" | "hoodies" | "t-shirts" | "polo-shirts" | "jackets";
+export type ShowcaseCategoryId = string;
 
 export type ShowcaseItem = {
   id: string;
