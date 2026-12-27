@@ -107,6 +107,10 @@ export function describeStaffUpdate(
   if (heat) {
     return `Staff completed heat pressing (${heat[1]} pcs). Your order moved to the next stage.`;
   }
+  const cutting = text.match(/Cutting quantity: (\d+)/i);
+  if (cutting) {
+    return `Staff completed cutting (${cutting[1]} pcs). Your order moved to the next stage.`;
+  }
   if (text.startsWith("Packed by")) {
     return "Staff packed your order. It is ready for delivery or pickup.";
   }
@@ -273,10 +277,24 @@ export function findHeatPressingQuantity(
   return quantity;
 }
 
+/** Latest cutting quantity written in the order history, if any. */
+export function findCuttingQuantity(
+  history: HistoryRecord[]
+): number | null {
+  let quantity: number | null = null;
+  for (const row of history) {
+    const remarks = row.remarks ?? "";
+    const match = remarks.match(/Cutting quantity: (\d+)/i);
+    if (match) quantity = Number(match[1]);
+  }
+  return quantity;
+}
+
 /** Statuses that use quantity instead of an image and skip customer approval. */
 export const QUANTITY_STATUSES: OrderStatus[] = [
   "MASS_PRINTING",
   "HEAT_PRESSING",
+  "CUTTING",
 ];
 
 export type SewerAssignmentEntry = {

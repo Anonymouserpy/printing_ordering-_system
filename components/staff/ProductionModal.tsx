@@ -134,11 +134,17 @@ export function ProductionModal({
     : "Done";
   const stageName = statusLabel(order.status);
   const nextStageName =
-    order.status === "MASS_PRINTING" ? "Heat Pressing" : "Cutting";
+    order.status === "MASS_PRINTING"
+      ? "Heat Pressing"
+      : order.status === "HEAT_PRESSING"
+        ? "Cutting"
+        : "Sewing";
   const qtyFieldLabel =
     order.status === "MASS_PRINTING"
       ? "Quantity to print"
-      : "Quantity to heat press";
+      : order.status === "HEAT_PRESSING"
+        ? "Quantity to heat press"
+        : "Quantity to cut";
 
   const uploadLabel =
     order.status === "MOCK_UP"

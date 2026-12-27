@@ -10,6 +10,7 @@ import {
 } from "@/lib/staff-ui";
 import {
   QUANTITY_STATUSES,
+  findCuttingQuantity,
   findHeatPressingQuantity,
   findMassPrintingQuantity,
   findNamingSizingData,
@@ -84,6 +85,7 @@ export function OrderProgressModal({
   const stage = getStageState(history, order.status);
   const massQuantity = findMassPrintingQuantity(history);
   const heatQuantity = findHeatPressingQuantity(history);
+  const cuttingQuantity = findCuttingQuantity(history);
   const extraNotes = parseOrderNotes(order.notes);
   const items = parseOrderItems(order.notes);
   const namingData = findNamingSizingData(history);
@@ -317,6 +319,11 @@ export function OrderProgressModal({
                 {heatQuantity !== null ? (
                   <p className="tl-order-detail-note success">
                     Heat pressing completed: {heatQuantity} pieces.
+                  </p>
+                ) : null}
+                {cuttingQuantity !== null ? (
+                  <p className="tl-order-detail-note success">
+                    Cutting completed: {cuttingQuantity} pieces.
                   </p>
                 ) : null}
                 {sewerAssignment ? (

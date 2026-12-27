@@ -66,7 +66,11 @@ export async function approveStage(orderId: number): Promise<ActionResult> {
   const status = data.order.status;
   if (QUANTITY_STATUSES.includes(status)) {
     const label =
-      status === "MASS_PRINTING" ? "Mass printing" : "Heat pressing";
+      status === "MASS_PRINTING"
+        ? "Mass printing"
+        : status === "HEAT_PRESSING"
+          ? "Heat pressing"
+          : "Cutting";
     return { error: `${label} does not need customer approval.` };
   }
 
@@ -128,7 +132,11 @@ export async function rejectStage(
   const status = data.order.status;
   if (QUANTITY_STATUSES.includes(status)) {
     const label =
-      status === "MASS_PRINTING" ? "Mass printing" : "Heat pressing";
+      status === "MASS_PRINTING"
+        ? "Mass printing"
+        : status === "HEAT_PRESSING"
+          ? "Heat pressing"
+          : "Cutting";
     return { error: `${label} does not need customer approval.` };
   }
 

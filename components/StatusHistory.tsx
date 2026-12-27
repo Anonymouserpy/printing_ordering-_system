@@ -8,6 +8,7 @@ function eventTimeLabel(remarks: string | null): string | null {
     text.startsWith("Completed ") ||
     text.startsWith("Mass printing quantity:") ||
     text.startsWith("Heat pressing quantity:") ||
+    text.startsWith("Cutting quantity:") ||
     text.startsWith("Packed by") ||
     text.startsWith("Delivered by") ||
     text.startsWith("Picked up by")

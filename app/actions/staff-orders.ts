@@ -396,7 +396,11 @@ export async function uploadStageImage(
   }
   if (QUANTITY_STATUSES.includes(order.status)) {
     const label =
-      order.status === "MASS_PRINTING" ? "Mass printing" : "Heat pressing";
+      order.status === "MASS_PRINTING"
+        ? "Mass printing"
+        : order.status === "HEAT_PRESSING"
+          ? "Heat pressing"
+          : "Cutting";
     return { error: `${label} uses quantity, not an image.` };
   }
   if (order.status === "NAMING_SIZING") {
@@ -600,7 +604,6 @@ export async function doneStage(
     "MOCK_UP",
     "TEST_PRINTING",
     "NAMING_SIZING",
-    "CUTTING",
   ];
   if (reviewRequiredStages.includes(order.status)) {
     const historyRows = (await sql`
@@ -668,7 +671,11 @@ export async function doneStage(
   if (QUANTITY_STATUSES.includes(order.status)) {
     const qty = Number(quantity);
     const label =
-      order.status === "MASS_PRINTING" ? "Mass printing" : "Heat pressing";
+      order.status === "MASS_PRINTING"
+        ? "Mass printing"
+        : order.status === "HEAT_PRESSING"
+          ? "Heat pressing"
+          : "Cutting";
     if (!Number.isFinite(qty) || qty <= 0) {
       return { error: `${label} quantity must be greater than 0.` };
     }
