@@ -10,6 +10,7 @@ const links = [
   { href: "/admin/accounts", label: "Manage Accounts" },
   { href: "/admin/products", label: "Products & Fabrics" },
   { href: "/admin/ordered-items", label: "Ordered Items" },
+  { href: "/admin/customer-home", label: "Customer Home" },
 ];
 
 export default async function AdminLayout({

@@ -1,30 +1,27 @@
 import { requireCustomer } from "@/lib/auth";
 import { ShowcaseCollections } from "@/components/customer/ShowcaseCollections";
-import { getShowcaseCategories } from "@/lib/showcase";
+import { getCustomerHomeContent } from "@/lib/customer-home";
 
 export const instant = false;
 
 export default async function CustomerHomePage() {
   await requireCustomer();
-  const categories = getShowcaseCategories();
+  const content = await getCustomerHomeContent();
 
   return (
     <>
       <section className="tl-hero">
-        <span className="tl-eyebrow">YOUR CREATIVE SPACE</span>
+        <span className="tl-eyebrow">{content.hero.eyebrow}</span>
         <h1>
-          Discover
+          {content.hero.titleLine1}
           <br />
-          <span>Creativity.</span>
+          <span>{content.hero.titleLine2}</span>
         </h1>
-        <p>
-          Explore finished clothing creations made by our PM GRAFICOS customers.
-          Find inspiration for your next custom design.
-        </p>
+        <p>{content.hero.subtitle}</p>
         <div className="tl-hero-meta">
-          <span>25 finished pieces</span>
-          <span>5 collections</span>
-          <span>Studio made</span>
+          {content.hero.meta.map((item, index) => (
+            <span key={index}>{item}</span>
+          ))}
         </div>
       </section>
 
@@ -37,7 +34,7 @@ export default async function CustomerHomePage() {
           <span className="tl-catalog-note">DRAG TO EXPLORE →</span>
         </div>
 
-        <ShowcaseCollections categories={categories} />
+        <ShowcaseCollections categories={content.categories} />
       </section>
 
       <section className="tl-message">
