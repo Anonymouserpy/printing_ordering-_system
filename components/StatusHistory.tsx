@@ -3,12 +3,12 @@ import type { HistoryRecord } from "@/lib/types";
 
 function cleanRemarks(remarks: string | null): string {
   const text = (remarks ?? "").trim();
-  const uploadedMatch = text.match(/^Uploaded ([A-Z_]+): \S+(?: \| ([\s\S]*))?$/);
+  const uploadedMatch = text.match(/^Uploaded ([A-Z_]+): \S+(?: *\| *([\s\S]*))?$/);
   if (uploadedMatch) {
     const note = uploadedMatch[2]?.trim();
     return note ? `Uploaded ${uploadedMatch[1]}: ${note}` : `Uploaded ${uploadedMatch[1]}`;
   }
-  const designMatch = text.match(/^Customer provided design: \S+(?: \| ([\s\S]*))?$/);
+  const designMatch = text.match(/^Customer provided design: \S+(?: *\| *([\s\S]*))?$/);
   if (designMatch) {
     const note = designMatch[1]?.trim();
     return note

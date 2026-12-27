@@ -158,7 +158,7 @@ export function parseUploadRemark(remarks: string | null): {
   note: string;
 } | null {
   if (!remarks) return null;
-  const match = remarks.match(/^Uploaded ([A-Z_]+): (\S+)(?: \| ([\s\S]*))?$/);
+  const match = remarks.match(/^Uploaded ([A-Z_]+): (\S+)(?: *\| *([\s\S]*))?$/);
   if (!match) return null;
   return { status: match[1], url: match[2], note: match[3] ?? "" };
 }
