@@ -186,9 +186,11 @@ export function AdminOrdersList({ orders }: { orders: AdminOrderItem[] }) {
                         ? `${order.accepted_by_name} (${
                             order.accepted_by_role ?? "STAFF"
                           })`
-                        : order.required_role
-                          ? `Waiting for ${order.required_role}`
-                          : "—"}
+                        : order.status === "FINISHED"
+                          ? "Finished"
+                          : order.required_role
+                            ? `Waiting for ${order.required_role}`
+                            : "—"}
                     </span>
                   </div>
                 </div>
@@ -290,9 +292,11 @@ export function AdminOrdersList({ orders }: { orders: AdminOrderItem[] }) {
                       ? `${openOrder.accepted_by_name} (${
                           openOrder.accepted_by_role ?? "STAFF"
                         })`
-                      : openOrder.required_role
-                        ? `Waiting for ${openOrder.required_role}`
-                        : "—"}
+                      : openOrder.status === "FINISHED"
+                        ? "Finished"
+                        : openOrder.required_role
+                          ? `Waiting for ${openOrder.required_role}`
+                          : "—"}
                   </p>
                   {openOrder.delivery_address ? (
                     <p className="sm:col-span-2">
