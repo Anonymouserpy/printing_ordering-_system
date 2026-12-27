@@ -187,7 +187,13 @@ export function AdminOrdersList({ orders }: { orders: AdminOrderItem[] }) {
                             order.accepted_by_role ?? "STAFF"
                           })`
                         : order.status === "FINISHED"
-                          ? "Finished"
+                          ? (() => {
+                              const name = [...order.history]
+                                .reverse()
+                                .find((item) => item.changed_by_name)
+                                ?.changed_by_name;
+                              return name ?? "Finished";
+                            })()
                           : order.required_role
                             ? `Waiting for ${order.required_role}`
                             : "—"}
@@ -293,7 +299,13 @@ export function AdminOrdersList({ orders }: { orders: AdminOrderItem[] }) {
                           openOrder.accepted_by_role ?? "STAFF"
                         })`
                       : openOrder.status === "FINISHED"
-                        ? "Finished"
+                        ? (() => {
+                            const name = [...openOrder.history]
+                              .reverse()
+                              .find((item) => item.changed_by_name)
+                              ?.changed_by_name;
+                            return name ?? "Finished";
+                          })()
                         : openOrder.required_role
                           ? `Waiting for ${openOrder.required_role}`
                           : "—"}
