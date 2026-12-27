@@ -564,7 +564,8 @@ export async function assignSewers(
 /** Finish the current stage and move the order to the next status. */
 export async function doneStage(
   orderId: number,
-  quantity?: number
+  quantity?: number,
+  amountPaid?: number
 ): Promise<ActionResult> {
   const staff = await requireStaffAction();
   if (!staff) return { error: "Not authorized." };
@@ -573,6 +574,7 @@ export async function doneStage(
     SELECT order_id, status::text AS status,
            accepted_by_role::text AS accepted_by_role,
            delivery_type::text AS delivery_type,
+           total_amount,
            notes
     FROM orders
     WHERE order_id = ${orderId}
@@ -584,6 +586,7 @@ export async function doneStage(
     status: OrderStatus;
     accepted_by_role: ProductionRole | null;
     delivery_type: string;
+    total_amount: number;
     notes: string | null;
   }[];
 
@@ -697,8 +700,31 @@ export async function doneStage(
     remarks = `Completed ${order.status} by ${staff.session.name}; ready for ${nextStatus}`;
   }
 
+  if (order.status === "DELIVERY" && amountPaid != null) {
+    const paid = Number(amountPaid);
+    if (Number.isFinite(paid) && paid >= 0) {
+      const total = Number(order.total_amount);
+      const change = paid - total;
+      remarks += `; amount paid: ${paid.toFixed(2)}`;
+      if (change > 0) remarks += `; change: ${change.toFixed(2)}`;
+    }
+  }
+
   const nextRole = REQUIRED_ROLE[nextStatus];
   const nextStageReady = nextStatus !== "FINISHED";
+
+  if (order.status === "DELIVERY" && amountPaid != null) {
+    const paid = Number(amountPaid);
+    if (Number.isFinite(paid) && paid >= 0) {
+      const total = Number(order.total_amount);
+      await sql`
+        UPDATE orders
+        SET payment_status = ${paid >= total ? "PAID" : "UNPAID"},
+            updated_at = NOW()
+        WHERE order_id = ${orderId}
+      `;
+    }
+  }
 
   await sql`
     UPDATE orders
@@ -728,8 +754,11 @@ export async function doneStage(
 }
 
 /** Mark an accepted DELIVERY order as delivered or picked up. */
-export async function markDelivered(orderId: number): Promise<ActionResult> {
-  return doneStage(orderId);
+export async function markDelivered(
+  orderId: number,
+  amountPaid?: number
+): Promise<ActionResult> {
+  return doneStage(orderId, undefined, amountPaid);
 }
 
 /** Move a rejected TEST_PRINTING order back to MOCK_UP. */

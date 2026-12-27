@@ -81,6 +81,7 @@ export function ProductionModal({
   );
   const savedSewerAssignment = findSewerAssignment(history);
   const [showSewerForm, setShowSewerForm] = useState(false);
+  const [amountPaid, setAmountPaid] = useState("");
   const [sewerCount, setSewerCount] = useState<string>(() =>
     savedSewerAssignment ? String(savedSewerAssignment.sewers.length) : ""
   );
@@ -411,7 +412,11 @@ export function ProductionModal({
       }
     }
     startTransition(async () => {
-      const result = await doneStage(order.order_id);
+      const result = await doneStage(
+        order.order_id,
+        undefined,
+        isDelivery ? Number(amountPaid) || undefined : undefined
+      );
       if (result.error) {
         setError(result.error);
         return;
@@ -782,6 +787,30 @@ export function ProductionModal({
                               {formatPeso(order.total_amount)}
                             </span>
                           </p>
+                          <div className="space-y-1">
+                            <label
+                              htmlFor={`amount-paid-${order.order_id}`}
+                              className="block text-sm font-medium text-zinc-700"
+                            >
+                              Amount paid
+                            </label>
+                            <input
+                              id={`amount-paid-${order.order_id}`}
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              value={amountPaid}
+                              onChange={(event) => setAmountPaid(event.target.value)}
+                              disabled={pending}
+                              placeholder="Enter amount paid"
+                              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm disabled:opacity-50"
+                            />
+                            {Number(amountPaid) > Number(order.total_amount) ? (
+                              <p className="text-sm font-medium text-green-700">
+                                Change: {formatPeso(Number(amountPaid) - Number(order.total_amount))}
+                              </p>
+                            ) : null}
+                          </div>
                           <p className="text-sm text-zinc-700">
                             <span className="font-medium">Payment:</span>{" "}
                             <span
