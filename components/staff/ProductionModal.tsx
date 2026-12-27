@@ -180,20 +180,16 @@ export function ProductionModal({
     if (orderedQty > 0 && count > orderedQty) count = orderedQty;
     setSewerCount(count > 0 ? String(count) : "");
     setSewerRows((prev) => {
-      const kept = prev.slice(0, count);
-      const existingTotal = kept.reduce(
-        (sum, row) => sum + sewerQuantity(row.quantity),
-        0
-      );
-      const newCount = count - kept.length;
-      const remaining = orderedQty > 0 ? Math.max(0, orderedQty - existingTotal) : 0;
-      const base = newCount > 0 ? Math.floor(remaining / newCount) : 0;
-      const remainder = newCount > 0 ? remaining % newCount : 0;
-      const added = Array.from({ length: Math.max(0, newCount) }, (_, index) => {
-        const share = base + (index < remainder ? 1 : 0);
-        return { name: "", quantity: share > 0 ? String(share) : "" };
-      });
-      return [...kept, ...added];
+      const base = count > 0 && orderedQty > 0 ? Math.floor(orderedQty / count) : 0;
+      const remainder =
+        count > 0 && orderedQty > 0 ? orderedQty % count : 0;
+      return Array.from({ length: count }, (_, index) => ({
+        name: prev[index]?.name ?? "",
+        quantity:
+          orderedQty > 0
+            ? String(base + (index < remainder ? 1 : 0))
+            : "",
+      }));
     });
   }
 
