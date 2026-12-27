@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { acceptOrder, rejectOrder } from "@/app/actions/staff-orders";
+import { acceptOrder } from "@/app/actions/staff-orders";
 import { markOrderMessagesRead } from "@/app/actions/messages";
 import { ChatBox } from "@/components/customer/ChatBox";
 import { MessageCircle } from "lucide-react";
@@ -27,8 +27,6 @@ export function OrderedItemsList({
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [rejectingId, setRejectingId] = useState<number | null>(null);
-  const [reason, setReason] = useState("");
   const [messageOrderId, setMessageOrderId] = useState<number | null>(null);
 
   const { data, refresh } = usePolling<StaffOrderedItem[]>(async () => {
@@ -85,21 +83,6 @@ export function OrderedItemsList({
     });
   }
 
-  function handleReject(orderId: number) {
-    setError(null);
-    startTransition(async () => {
-      const result = await rejectOrder(orderId, reason);
-      if (result.error) {
-        setError(result.error);
-        await refresh();
-        return;
-      }
-      setRejectingId(null);
-      setReason("");
-      await refresh();
-    });
-  }
-
   return (
     <>
       <div className="space-y-4">
@@ -112,7 +95,6 @@ export function OrderedItemsList({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {orders.map((order) => {
           const accepted = order.accepted_by_id !== null;
-          const isRejecting = rejectingId === order.order_id;
           const designUrl = order.design_url ?? null;
           const itemSummary = parseItemSummary(order.notes);
 
@@ -193,7 +175,7 @@ export function OrderedItemsList({
                   {order.status === "SEWING" && requiredRole === "SEWING"
                     ? "SEWING or MANAGER"
                     : requiredRole}{" "}
-                  role can accept or reject this order.
+                  role can accept this order.
                 </p>
               ) : (
                 <>
@@ -201,57 +183,16 @@ export function OrderedItemsList({
                     On accept: {onAccept}
                   </p>
 
-                  {isRejecting ? (
-                    <div className="mt-3 space-y-2">
-                      <textarea
-                        value={reason}
-                        onChange={(event) => setReason(event.target.value)}
-                        rows={2}
-                        placeholder="Reason for rejection"
-                        className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                      />
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          disabled={pending}
-                          onClick={() => handleReject(order.order_id)}
-                          className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
-                        >
-                          Confirm reject
-                        </button>
-                        <button
-                          type="button"
-                          disabled={pending}
-                          onClick={() => {
-                            setRejectingId(null);
-                            setReason("");
-                          }}
-                          className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-100"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="mt-3 flex gap-2">
-                      <button
-                        type="button"
-                        disabled={pending}
-                        onClick={() => handleAccept(order.order_id)}
-                        className="flex-1 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
-                      >
-                        Accept
-                      </button>
-                      <button
-                        type="button"
-                        disabled={pending}
-                        onClick={() => setRejectingId(order.order_id)}
-                        className="flex-1 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
-                      >
-                        Reject
-                      </button>
-                    </div>
-                  )}
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={() => handleAccept(order.order_id)}
+                      className="flex-1 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
+                    >
+                      Accept
+                    </button>
+                  </div>
                 </>
               )}
             </div>
