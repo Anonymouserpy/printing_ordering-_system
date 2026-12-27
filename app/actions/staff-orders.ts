@@ -730,8 +730,16 @@ export async function doneStage(
     UPDATE orders
     SET status = ${nextStatus}::"OrderStatus",
         required_role = ${nextRole}::"ProductionRole",
-        accepted_by_id = NULL,
-        accepted_by_role = NULL,
+        accepted_by_id = CASE
+          WHEN ${nextStatus}::"OrderStatus" = 'FINISHED'::"OrderStatus"
+            THEN accepted_by_id
+          ELSE NULL
+        END,
+        accepted_by_role = CASE
+          WHEN ${nextStatus}::"OrderStatus" = 'FINISHED'::"OrderStatus"
+            THEN accepted_by_role
+          ELSE NULL
+        END,
         is_started = FALSE,
         stage_ready = ${nextStageReady},
         updated_at = NOW()
