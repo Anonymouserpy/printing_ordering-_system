@@ -1,6 +1,23 @@
 import { formatDate, statusLabel } from "@/lib/workflow";
 import type { HistoryRecord } from "@/lib/types";
 
+function cleanRemarks(remarks: string | null): string {
+  const text = (remarks ?? "").trim();
+  const uploadedMatch = text.match(/^Uploaded ([A-Z_]+): \S+(?: \| ([\s\S]*))?$/);
+  if (uploadedMatch) {
+    const note = uploadedMatch[2]?.trim();
+    return note ? `Uploaded ${uploadedMatch[1]}: ${note}` : `Uploaded ${uploadedMatch[1]}`;
+  }
+  const designMatch = text.match(/^Customer provided design: \S+(?: \| ([\s\S]*))?$/);
+  if (designMatch) {
+    const note = designMatch[1]?.trim();
+    return note
+      ? `Customer provided design: ${note}`
+      : "Customer provided design";
+  }
+  return text;
+}
+
 function eventTimeLabel(remarks: string | null): string | null {
   const text = (remarks ?? "").trim();
   if (text.startsWith("Started ")) return "Started at";
@@ -101,7 +118,7 @@ export function StatusHistory({
                     whiteSpace: "pre-line",
                   }}
                 >
-                  {row.remarks}
+                  {cleanRemarks(row.remarks)}
                 </p>
               ) : null}
             </li>
@@ -134,7 +151,9 @@ export function StatusHistory({
               </p>
             ) : null}
             {row.remarks ? (
-              <p className="mt-1 break-words text-zinc-700">{row.remarks}</p>
+              <p className="mt-1 break-words text-zinc-700">
+                {cleanRemarks(row.remarks)}
+              </p>
             ) : null}
           </li>
         );
