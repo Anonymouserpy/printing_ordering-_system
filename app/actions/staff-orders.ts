@@ -679,6 +679,12 @@ export async function doneStage(
     if (!Number.isFinite(qty) || qty <= 0) {
       return { error: `${label} quantity must be greater than 0.` };
     }
+    const { orderedQty } = findJerseyInfo(order.notes);
+    if (qty !== orderedQty) {
+      return {
+        error: `${label} quantity must match the ordered quantity (${orderedQty}).`,
+      };
+    }
     remarks = `${label} quantity: ${qty} by ${staff.session.name}; customer notified; sent to ${nextStatus}`;
   } else if (order.status === "PACKAGING") {
     remarks = `Packed by ${staff.session.name}`;

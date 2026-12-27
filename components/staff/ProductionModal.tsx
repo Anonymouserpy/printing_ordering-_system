@@ -437,6 +437,12 @@ export function ProductionModal({
       setError(`${stageName} quantity must be greater than 0.`);
       return;
     }
+    if (qty !== orderedQty) {
+      setError(
+        `${stageName} quantity must match the ordered quantity (${orderedQty}).`
+      );
+      return;
+    }
     startTransition(async () => {
       const result = await doneStage(order.order_id, qty);
       if (result.error) {
