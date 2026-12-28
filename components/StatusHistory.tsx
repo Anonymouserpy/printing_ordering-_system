@@ -2,7 +2,10 @@ import { formatDate, statusLabel } from "@/lib/workflow";
 import type { HistoryRecord } from "@/lib/types";
 
 function cleanRemarks(remarks: string | null): string {
-  const text = (remarks ?? "").trim();
+  let text = (remarks ?? "").trim();
+  // Hide machine-readable JSON payloads from the history view.
+  text = text.replace(/\s*\|\s*(NAMING_SIZING_JSON|SEWER_ASSIGNMENT_JSON):[\s\S]*$/, "");
+  text = text.replace(/\s*(NAMING_SIZING_JSON|SEWER_ASSIGNMENT_JSON):[\s\S]*$/, "");
   const uploadedMatch = text.match(/^Uploaded ([A-Z_]+): \S+(?: *\| *([\s\S]*))?$/);
   if (uploadedMatch) {
     const note = uploadedMatch[2]?.trim();

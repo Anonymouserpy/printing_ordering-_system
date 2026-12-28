@@ -2,17 +2,42 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePolling } from "@/components/usePolling";
 import { StatusHistory } from "@/components/StatusHistory";
+import { ReviewModal } from "@/components/customer/ReviewModal";
+import { getStageState } from "@/lib/workflow";
 import {
   formatPeso,
   orderDateTime,
   parseItemSummary,
   prettyStatus,
 } from "@/lib/staff-ui";
-import { ORDER_STATUSES, formatMoney, parseOrderItems } from "@/lib/workflow";
+import {
+  ORDER_STATUSES,
+  QUANTITY_STATUSES,
+  formatMoney,
+  parseOrderItems,
+} from "@/lib/workflow";
 import type { AdminOrderItem } from "@/lib/types";
 
-export function AdminOrdersList({ orders }: { orders: AdminOrderItem[] }) {
+export function AdminOrdersList({
+  orders: initialOrders,
+  currentUserId,
+}: {
+  orders: AdminOrderItem[];
+  currentUserId: number;
+}) {
+  const { data, refresh } = usePolling<AdminOrderItem[]>(async () => {
+    const response = await fetch("/api/poll/admin-ordered-items", {
+      cache: "no-store",
+    });
+    if (!response.ok) throw new Error("Could not load orders.");
+    return (await response.json()) as AdminOrderItem[];
+  }, 3000);
+  const orders = data ?? initialOrders;
+
+  const [reviewId, setReviewId] = useState<number | null>(null);
+
   const [status, setStatus] = useState<string>("ALL");
   const [query, setQuery] = useState("");
   const [openHistoryId, setOpenHistoryId] = useState<number | null>(null);
@@ -49,6 +74,15 @@ export function AdminOrdersList({ orders }: { orders: AdminOrderItem[] }) {
     openHistoryId === null
       ? null
       : (orders.find((order) => order.order_id === openHistoryId) ?? null);
+
+  const reviewOrder =
+    reviewId === null
+      ? null
+      : (orders.find((order) => order.order_id === reviewId) ?? null);
+  const reviewStage =
+    reviewOrder !== null
+      ? getStageState(reviewOrder.history, reviewOrder.status)
+      : null;
 
   return (
     <div className="space-y-4">
@@ -90,6 +124,12 @@ export function AdminOrdersList({ orders }: { orders: AdminOrderItem[] }) {
           {filtered.map((order) => {
             const items = parseOrderItems(order.notes);
             const itemSummary = parseItemSummary(order.notes);
+            const stage = getStageState(order.history, order.status);
+            const canReview =
+              order.created_by_id === currentUserId &&
+              stage.pendingReview &&
+              stage.latestUpload !== null &&
+              !QUANTITY_STATUSES.includes(order.status);
 
             return (
               <div
@@ -185,7 +225,7 @@ export function AdminOrdersList({ orders }: { orders: AdminOrderItem[] }) {
                       {order.accepted_by_name
                         ? `${order.accepted_by_name} (${
                             order.accepted_by_role ?? "STAFF"
-                          })`
+                          })${order.is_started ? " — Under Process" : ""}`
                         : order.status === "FINISHED"
                           ? (() => {
                               const name = [...order.history]
@@ -200,6 +240,16 @@ export function AdminOrdersList({ orders }: { orders: AdminOrderItem[] }) {
                     </span>
                   </div>
                 </div>
+
+                {canReview ? (
+                  <button
+                    type="button"
+                    onClick={() => setReviewId(order.order_id)}
+                    className="mt-3 w-full rounded-lg bg-zinc-900 px-3 py-2 text-sm font-semibold text-white hover:bg-zinc-700"
+                  >
+                    Review mock up
+                  </button>
+                ) : null}
 
                 <button
                   type="button"
@@ -383,6 +433,16 @@ export function AdminOrdersList({ orders }: { orders: AdminOrderItem[] }) {
             </div>
           </div>
         </div>
+      ) : null}
+
+      {reviewOrder && reviewStage?.latestUpload ? (
+        <ReviewModal
+          order={reviewOrder}
+          imageUrl={reviewStage.latestUpload.url}
+          note={reviewStage.latestUpload.note}
+          onClose={() => setReviewId(null)}
+          onReviewed={refresh}
+        />
       ) : null}
     </div>
   );

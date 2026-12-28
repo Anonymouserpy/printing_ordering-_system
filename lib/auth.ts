@@ -123,6 +123,19 @@ export async function requireAdmin(): Promise<Session> {
   return session;
 }
 
+/** Require an admin or a manager (staff with MANAGER role). */
+export async function requireAdminOrManager(): Promise<Session> {
+  const session = await requireUser();
+  if (session.role === "ADMIN") return session;
+  if (session.role === "STAFF") {
+    const roles = await getStaffRoles(session.userId, session.role);
+    if (roles.includes("MANAGER")) return session;
+  }
+  if (session.role === "CUSTOMER") redirect("/customer");
+  redirect("/staff/ordered-items");
+  return session;
+}
+
 /** Require a logged-in staff user (or admin). Returns session and roles. */
 export async function requireStaff(): Promise<{
   session: Session;

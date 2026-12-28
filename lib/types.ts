@@ -111,6 +111,7 @@ export type ActionResult = {
 };
 
 export type CustomerPollOrder = CustomerOrderCard & {
+  created_by_id?: number;
   history: HistoryRecord[];
   latest_image_url: string | null;
   pending_review: boolean;

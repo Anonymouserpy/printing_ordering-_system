@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
-import { getSession } from "@/lib/auth";
+import { getSession, getStaffRoles } from "@/lib/auth";
 import { QUANTITY_STATUSES, getStageState } from "@/lib/workflow";
 import type {
   ActionResult,
@@ -26,17 +26,53 @@ function revalidateAll() {
   revalidatePath("/customer/orders");
   revalidatePath("/staff/ordered-items");
   revalidatePath("/staff/accepted-orders");
+  revalidatePath("/admin");
+  revalidatePath("/admin/ordered-items");
 }
 
-/** Load the customer's order and its history, then check the pending upload. */
-async function getReviewableOrder(orderId: number, userId: number) {
-  const rows = (await sql`
-    SELECT o.order_id, o.status::text AS status
-    FROM orders o
-    JOIN customer_profiles cp ON cp.customer_id = o.customer_id
-    WHERE o.order_id = ${orderId}
-      AND cp.user_id = ${userId}
-  `) as unknown as { order_id: number; status: OrderStatus }[];
+type ReviewActor = {
+  userId: number;
+  role: "CUSTOMER" | "ADMIN" | "MANAGER";
+  systemRole: "CUSTOMER" | "ADMIN" | "STAFF";
+};
+
+async function getReviewActor(): Promise<ReviewActor | null> {
+  const session = await getSession();
+  if (!session) return null;
+  if (session.role === "CUSTOMER") {
+    return { userId: session.userId, role: "CUSTOMER", systemRole: "CUSTOMER" };
+  }
+  if (session.role === "ADMIN") {
+    return { userId: session.userId, role: "ADMIN", systemRole: "ADMIN" };
+  }
+  if (session.role === "STAFF") {
+    const roles = await getStaffRoles(session.userId, session.role);
+    if (roles.includes("MANAGER")) {
+      return { userId: session.userId, role: "MANAGER", systemRole: "STAFF" };
+    }
+  }
+  return null;
+}
+
+/** Load the order and its history, when the actor may review it. */
+async function getReviewableOrder(orderId: number, actor: ReviewActor) {
+  const rows = (
+    actor.role === "CUSTOMER"
+      ? await sql`
+          SELECT o.order_id, o.status::text AS status
+          FROM orders o
+          JOIN customer_profiles cp ON cp.customer_id = o.customer_id
+          WHERE o.order_id = ${orderId}
+            AND cp.user_id = ${actor.userId}
+        `
+      : await sql`
+          SELECT o.order_id, o.status::text AS status
+          FROM orders o
+          WHERE o.order_id = ${orderId}
+            AND o.customer_id IS NULL
+            AND o.created_by_id = ${actor.userId}
+        `
+  ) as unknown as { order_id: number; status: OrderStatus }[];
 
   const order = rows[0];
   if (!order) return null;
@@ -54,10 +90,10 @@ async function getReviewableOrder(orderId: number, userId: number) {
 
 /** Customer approves the current uploaded stage. */
 export async function approveStage(orderId: number): Promise<ActionResult> {
-  const session = await requireCustomerAction();
-  if (!session) return { error: "Not authorized." };
+  const actor = await getReviewActor();
+  if (!actor) return { error: "Not authorized." };
 
-  const data = await getReviewableOrder(orderId, session.userId);
+  const data = await getReviewableOrder(orderId, actor);
   if (!data) return { error: "Order not found." };
   if (!data.stage.pendingReview) {
     return { error: "There is no uploaded image to review." };
@@ -85,7 +121,7 @@ export async function approveStage(orderId: number): Promise<ActionResult> {
     INSERT INTO order_status_history
       (order_id, status, changed_by_id, role_used, remarks)
     VALUES
-      (${orderId}, ${status}::"OrderStatus", ${session.userId}, NULL,
+      (${orderId}, ${status}::"OrderStatus", ${actor.userId}, NULL,
        ${approvalRemark})
   `;
 
@@ -93,7 +129,7 @@ export async function approveStage(orderId: number): Promise<ActionResult> {
     INSERT INTO order_approvals
       (order_id, approved_by_id, role, approval_type, decision, remarks)
     VALUES
-      (${orderId}, ${session.userId}, 'CUSTOMER'::"SystemRole",
+      (${orderId}, ${actor.userId}, ${actor.systemRole}::"SystemRole",
        'final', 'approved', ${`Approved ${status}`})
     ON CONFLICT (order_id, approval_type)
     DO UPDATE SET
@@ -115,15 +151,15 @@ export async function rejectStage(
   orderId: number,
   comment: string
 ): Promise<ActionResult> {
-  const session = await requireCustomerAction();
-  if (!session) return { error: "Not authorized." };
+  const actor = await getReviewActor();
+  if (!actor) return { error: "Not authorized." };
 
   const text = comment.trim();
   if (!text) {
     return { error: "A comment is required to reject." };
   }
 
-  const data = await getReviewableOrder(orderId, session.userId);
+  const data = await getReviewableOrder(orderId, actor);
   if (!data) return { error: "Order not found." };
   if (!data.stage.pendingReview) {
     return { error: "There is no uploaded image to review." };
@@ -144,7 +180,7 @@ export async function rejectStage(
     INSERT INTO order_status_history
       (order_id, status, changed_by_id, role_used, remarks)
     VALUES
-      (${orderId}, ${status}::"OrderStatus", ${session.userId}, NULL,
+      (${orderId}, ${status}::"OrderStatus", ${actor.userId}, NULL,
        ${`Customer rejected ${status}: ${text}`})
   `;
 
@@ -152,7 +188,7 @@ export async function rejectStage(
     INSERT INTO order_approvals
       (order_id, approved_by_id, role, approval_type, decision, remarks)
     VALUES
-      (${orderId}, ${session.userId}, 'CUSTOMER'::"SystemRole",
+      (${orderId}, ${actor.userId}, ${actor.systemRole}::"SystemRole",
        'final', 'rejected', ${text})
     ON CONFLICT (order_id, approval_type)
     DO UPDATE SET

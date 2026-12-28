@@ -54,6 +54,8 @@ function revalidateStaff() {
   revalidatePath("/staff/ordered-items");
   revalidatePath("/staff/accepted-orders");
   revalidatePath("/customer/orders");
+  revalidatePath("/admin");
+  revalidatePath("/admin/ordered-items");
 }
 
 /**

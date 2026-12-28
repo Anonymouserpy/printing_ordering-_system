@@ -7,6 +7,7 @@ import {
 } from "@/lib/staff-ui";
 import { describeStaffUpdate, getStageState } from "@/lib/workflow";
 import type {
+  AdminOrderItem,
   ChatManager,
   CustomerNotification,
   CustomerPollOrder,
@@ -124,6 +125,85 @@ export async function getCustomerOrdersPoll(
       customer_approved: stage.approved,
       customer_rejected: stage.rejected,
       reject_comment: stage.rejectionComment,
+    };
+  });
+}
+
+/**
+ * All orders for the admin view, with customer-style progress data.
+ * Orders are returned newest first.
+ */
+export async function getAdminOrdersPoll(): Promise<CustomerPollOrder[]> {
+  const rows = (await sql`
+    SELECT o.order_id,
+           o.created_by_id,
+           o.customer_name,
+           o.status::text AS status,
+           o.required_role::text AS required_role,
+           o.accepted_by_id,
+           o.accepted_by_role::text AS accepted_by_role,
+           u.name AS accepted_by_name,
+           o.is_started,
+           o.stage_ready,
+           o.total_amount,
+           o.delivery_type::text AS delivery_type,
+           o.notes,
+           o.order_date
+    FROM orders o
+    LEFT JOIN users u ON u.user_id = o.accepted_by_id
+    ORDER BY o.order_date DESC, o.order_id DESC
+  `) as unknown as (CustomerOrderRow & { created_by_id: number })[];
+
+  const orderIds = rows.map((row) => row.order_id);
+  const histories = await loadHistoryForOrders(orderIds);
+
+  return rows.map((row) => {
+    const history = histories[row.order_id] ?? [];
+    const stage = getStageState(history, row.status);
+    const imageUrl =
+      findApprovedMockUpUrl(history) ?? findLatestUploadUrl(history);
+    return {
+      ...row,
+      created_by_id: row.created_by_id,
+      image_url: imageUrl,
+      latest_image_url: imageUrl,
+      item_summary: parseItemSummary(row.notes),
+      history,
+      pending_review: stage.pendingReview,
+      customer_approved: stage.approved,
+      customer_rejected: stage.rejected,
+      reject_comment: stage.rejectionComment,
+    };
+  });
+}
+
+/** All orders for the admin Ordered Items page, with history and images. */
+export async function getAdminOrderedItemsPoll(): Promise<AdminOrderItem[]> {
+  const orders = (await sql`
+    SELECT o.*,
+           o.status::text AS status,
+           o.accepted_by_role::text AS accepted_by_role,
+           o.required_role::text AS required_role,
+           u.name AS accepted_by_name,
+           cp.gmail AS customer_email,
+           cp.address AS customer_address
+    FROM orders o
+    LEFT JOIN users u ON u.user_id = o.accepted_by_id
+    LEFT JOIN customer_profiles cp ON cp.customer_id = o.customer_id
+    ORDER BY o.created_at DESC
+  `) as unknown as OrderRecord[];
+
+  const orderIds = orders.map((order) => order.order_id);
+  const histories = await loadHistoryForOrders(orderIds);
+
+  return orders.map((order) => {
+    const history = histories[order.order_id] ?? [];
+    return {
+      ...order,
+      design_url: findCustomerDesignUrl(history),
+      latest_image_url:
+        findApprovedMockUpUrl(history) ?? findLatestUploadUrl(history),
+      history,
     };
   });
 }
